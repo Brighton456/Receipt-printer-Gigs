@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gig-Smart Simple & Beautiful Receipt</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <style>
+        :root {
+            --brand-blue: #2563eb;
+            --soft-gray: #f8fafc;
+            --text-dark: #1e293b;
+            --text-light: #64748b;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f1f5f9;
+            margin: 0;
+            padding: 40px 20px;
+            display: flex;
+            justify-content: center;
+            color: var(--text-dark);
+        }
+
+        .main-container {
+            display: flex;
+            gap: 40px;
+            max-width: 900px;
+            width: 100%;
+            align-items: flex-start;
+        }
+
+        /* --- INPUT SIDE --- */
+        .input-panel {
+            flex: 1;
+            background: white;
+            padding: 30px;
+            border-radius: 16px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+
+        .input-panel h2 {
+            margin: 0 0 20px 0;
+            font-size: 20px;
+            color: var(--brand-blue);
+        }
+
+        .group { margin-bottom: 15px; }
+        label { display: block; font-size: 11px; font-weight: 600; text-transform: uppercase; color: var(--text-light); margin-bottom: 5px; }
+        input, select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 14px;
+            box-sizing: border-box;
+        }
+
+        .btn-make {
+            width: 100%;
+            background: var(--brand-blue);
+            color: white;
+            padding: 14px;
+            border: none;
+            border-radius: 8px;
+            font-weight: 700;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+
+        /* --- RECEIPT SIDE --- */
+        .preview-side {
+            display: none;
+            flex: 0 0 320px;
+        }
+
+        #receipt-render {
+            background: white;
+            width: 80mm;
+            min-height: 200mm;
+            padding: 30px 20px;
+            box-sizing: border-box;
+            position: relative;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        /* STAMP & SEAL - CREATIVELY OVERLAPPING */
+        .seal-bg {
+            position: absolute;
+            top: 40px;
+            left: 50%;
+            transform: translateX(-50%) rotate(-5deg);
+            width: 140px;
+            height: 140px;
+            border: 1px solid var(--brand-blue);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            font-size: 10px;
+            font-weight: bold;
+            color: var(--brand-blue);
+            opacity: 0.1;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        .stamp-overlay {
+            position: absolute;
+            top: 260px;
+            left: 50%;
+            transform: translateX(-50%) rotate(-15deg);
+            border: 3px solid var(--brand-blue);
+            padding: 6px 20px;
+            font-size: 32px;
+            font-weight: 900;
+            color: var(--brand-blue);
+            text-transform: uppercase;
+            border-radius: 4px;
+            opacity: 0.15;
+            mix-blend-mode: multiply;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        .receipt-content {
+            position: relative;
+            z-index: 2; /* Sits above stamps */
+        }
+
+        .header { text-align: center; margin-bottom: 30px; }
+        .logo { font-size: 26px; font-weight: 800; color: var(--brand-blue); margin: 0; }
+        .sub-header { font-size: 10px; color: var(--text-light); text-transform: uppercase; letter-spacing: 2px; }
+
+        .info-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            font-size: 11px;
+            border-top: 1px solid #f1f5f9;
+            border-bottom: 1px solid #f1f5f9;
+            padding: 12px 0;
+            margin-bottom: 20px;
+        }
+
+        .customer-box { margin-bottom: 20px; }
+        .customer-label { font-size: 9px; text-transform: uppercase; color: var(--brand-blue); font-weight: bold; }
+        .customer-name { font-size: 15px; font-weight: bold; margin: 2px 0; }
+        .customer-detail { font-size: 11px; color: var(--text-light); }
+
+        .table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
+        .table-head { border-bottom: 2px solid var(--text-dark); text-align: left; font-size: 11px; }
+        .table-row td { padding: 10px 0; font-size: 13px; }
+
+        .total-section {
+            border-top: 1px solid #f1f5f9;
+            padding-top: 10px;
+        }
+        .total-row { display: flex; justify-content: space-between; padding: 4px 0; font-size: 12px; }
+        .grand-total { font-size: 18px; font-weight: 800; margin-top: 10px; border-top: 1px solid #000; padding-top: 10px; }
+
+        .footer {
+            margin-top: 40px;
+            text-align: center;
+            font-size: 10px;
+            color: var(--text-light);
+            border-top: 1px dashed #e2e8f0;
+            padding-top: 20px;
+        }
+
+        .btn-group { display: flex; gap: 10px; margin-top: 20px; }
+        .btn-util { flex: 1; padding: 12px; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; color: white; }
+
+        @media print {
+            .input-panel, .btn-group { display: none !important; }
+            body { background: white; padding: 0; }
+            .preview-side { display: block !important; }
+            #receipt-render { box-shadow: none; border: none; width: 100%; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="main-container">
+    <div class="input-panel">
+        <h2>Create Receipt</h2>
+        <form id="receiptForm">
+            <div class="group">
+                <label>Customer Name</label>
+                <input type="text" id="inName" placeholder="Enter name" required>
+            </div>
+            <div style="display:flex; gap:10px;">
+                <div class="group" style="flex:1">
+                    <label>Email Address</label>
+                    <input type="email" id="inEmail" placeholder="email@example.com" required>
+                </div>
+                <div class="group" style="flex:1">
+                    <label>Phone Number</label>
+                    <input type="text" id="inPhone" placeholder="0712..." required>
+                </div>
+            </div>
+            <div class="group">
+                <label>Payment Time (Type exactly)</label>
+                <input type="text" id="inTime" placeholder="e.g. 12/25/2025, 4:25" required>
+            </div>
+            <div style="display:flex; gap:10px;">
+                <div class="group" style="flex:1">
+                    <label>Amount (KES)</label>
+                    <input type="number" id="inAmount" required>
+                </div>
+                <div class="group" style="flex:1">
+                    <label>Tax Rate %</label>
+                    <input type="number" id="inTax" value="16">
+                </div>
+            </div>
+            <div style="display:flex; gap:10px;">
+                <div class="group" style="flex:1">
+                    <label>Status</label>
+                    <select id="inStatus">
+                        <option value="PAID">PAID</option>
+                        <option value="PENDING">PENDING</option>
+                        <option value="VOID">VOID</option>
+                    </select>
+                </div>
+                <div class="group" style="flex:1">
+                    <label>Method</label>
+                    <select id="inMethod">
+                        <option>M-Pesa</option>
+                        <option>Bank Transfer</option>
+                        <option>Cash</option>
+                    </select>
+                </div>
+            </div>
+            <button type="submit" class="btn-make">Generate Beautiful Receipt</button>
+        </form>
+    </div>
+
+    <div class="preview-side" id="previewContainer">
+        <div id="receipt-render">
+            <!-- STAMPS -->
+            <div class="seal-bg" id="outSeal">
+                OFFICIAL RECEIPT<br>GIG-SMART FINANCE<br>VALIDATED
+            </div>
+            <div class="stamp-overlay" id="outStamp">PAID</div>
+
+            <div class="receipt-content">
+                <div class="header">
+                    <h1 class="logo">GIG-SMART</h1>
+                    <div class="sub-header">Official Payment Receipt</div>
+                </div>
+
+                <div class="info-grid">
+                    <div style="display:flex; justify-content:space-between">
+                        <span>Receipt: <b id="outId"></b></span>
+                        <span>Ref: <b id="outRef"></b></span>
+                    </div>
+                    <div>Date: <b id="outDate"></b></div>
+                </div>
+
+                <div class="customer-box">
+                    <div class="customer-label">Billed To</div>
+                    <div class="customer-name" id="outName">---</div>
+                    <div class="customer-detail" id="outEmail">---</div>
+                    <div class="customer-detail" id="outPhone">---</div>
+                </div>
+
+                <table class="table">
+                    <tr class="table-head">
+                        <th style="padding-bottom:5px;">Description</th>
+                        <th style="text-align:right; padding-bottom:5px;">Amount</th>
+                    </tr>
+                    <tr class="table-row">
+                        <td>Service Fee</td>
+                        <td style="text-align:right" id="outSub">0.00</td>
+                    </tr>
+                </table>
+
+                <div class="total-section">
+                    <div class="total-row">
+                        <span>Subtotal</span>
+                        <span id="resSub">0.00</span>
+                    </div>
+                    <div class="total-row">
+                        <span>Tax (<span id="outTaxRate">0</span>%)</span>
+                        <span id="outTaxAmt">0.00</span>
+                    </div>
+                    <div class="total-row" style="margin-top:5px;">
+                        <span>Method</span>
+                        <span id="outMethod" style="font-weight:bold;">---</span>
+                    </div>
+                    <div class="total-row grand-total">
+                        <span>TOTAL PAID</span>
+                        <span id="outTotal">0.00</span>
+                    </div>
+                </div>
+
+                <div class="footer">
+                    <p>Paid On: <b id="outPaidTime">---</b></p>
+                    <p style="margin-top:10px;">Thank you for your business!</p>
+                    <p style="font-size:8px;">Gig-Smart Company Ltd. | Nairobi, Kenya</p>
+                    <p style="font-weight:bold; margin-top:10px;">*** END OF RECEIPT ***</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="btn-group">
+            <button class="btn-util" style="background:#475569;" onclick="window.print()">Print</button>
+            <button class="btn-util" style="background:var(--brand-blue);" id="pdfBtn">Save PDF</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const form = document.getElementById('receiptForm');
+        const preview = document.getElementById('previewContainer');
+
+        form.addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            // Calcs
+            const amt = parseFloat(document.getElementById('inAmount').value) || 0;
+            const tax = parseFloat(document.getElementById('inTax').value) || 0;
+            const taxVal = amt * (tax / 100);
+            const total = amt + taxVal;
+            
+            const status = document.getElementById('inStatus').value;
+            const typedTime = document.getElementById('inTime').value;
+
+            // Update UI
+            document.getElementById('outName').textContent = document.getElementById('inName').value;
+            document.getElementById('outEmail').textContent = document.getElementById('inEmail').value;
+            document.getElementById('outPhone').textContent = document.getElementById('inPhone').value;
+            document.getElementById('outMethod').textContent = document.getElementById('inMethod').value;
+            
+            document.getElementById('outSub').textContent = amt.toLocaleString(undefined, {minimumFractionDigits: 2});
+            document.getElementById('resSub').textContent = amt.toLocaleString(undefined, {minimumFractionDigits: 2});
+            document.getElementById('outTaxRate').textContent = tax;
+            document.getElementById('outTaxAmt').textContent = taxVal.toLocaleString(undefined, {minimumFractionDigits: 2});
+            document.getElementById('outTotal').textContent = total.toLocaleString(undefined, {minimumFractionDigits: 2});
+            
+            document.getElementById('outId').textContent = 'GS' + Math.floor(Math.random()*90000 + 10000);
+            document.getElementById('outRef').textContent = Math.random().toString(36).substr(2, 7).toUpperCase();
+            document.getElementById('outDate').textContent = new Date().toLocaleDateString('en-GB');
+            document.getElementById('outPaidTime').textContent = typedTime;
+
+            // Stamp Style
+            const stamp = document.getElementById('outStamp');
+            stamp.textContent = status;
+            
+            let color = '#2563eb';
+            if(status === 'PENDING') color = '#ca8a04';
+            if(status === 'VOID') color = '#dc2626';
+
+            stamp.style.color = color;
+            stamp.style.borderColor = color;
+            document.getElementById('outSeal').style.color = color;
+            document.getElementById('outSeal').style.borderColor = color;
+
+            preview.style.display = 'block';
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+
+        document.getElementById('pdfBtn').addEventListener('click', function() {
+            const element = document.getElementById('receipt-render');
+            const opt = {
+                margin: 0,
+                filename: 'Receipt.pdf',
+                image: { type: 'jpeg', quality: 0.98 },
+                html2canvas: { scale: 3 },
+                jsPDF: { unit: 'mm', format: [80, 210], orientation: 'portrait' }
+            };
+            html2pdf().set(opt).from(element).save();
+        });
+    });
+</script>
+
+</body>
+</html>

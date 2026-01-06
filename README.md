@@ -1,1 +1,0 @@
-# Receipt-printer-Gigs
